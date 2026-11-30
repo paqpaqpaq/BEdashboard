@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.3.2 — 30 november 2026
+
+- Achter Stroom staat nu het gemiddelde tarief per netto kWh (afname − teruglevering), net als bij Inkoop en Verkoop.
+
 ## 7.3.1 — 21 november 2026
 
 - Op de inlogpagina verschijnt de knop “Financieel” niet meer (gemeld door Get!em, Safari iPadOS).
