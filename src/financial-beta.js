@@ -91,34 +91,41 @@
     return Array.from(map.values()).sort(function(a,b){return a.key.localeCompare(b.key);});
   }
 
-  function beOvForecast(all, range, settings, today) {
+  function beOvForecast(all, range, settings, today, history) {
     var complete=all.filter(function(d){return d.key<today&&!d.voorlopig&&!d.deelresultaat;}),
         base=complete.filter(function(d){return d.key>=beOvAdd(today,-28);});
     if(range.b<today)return {rows:null,reason:'afgelopen',base:base.length};
     if(base.length<7)return {rows:null,reason:'weinig',base:base.length};
-    // Dezelfde maandfactoren als de kWh-prognose in 5.0. Reken kWh en
-    // bronbedragen apart, zodat de prognose controleerbaar blijft met huidige EB.
-    var factors={imp:[1,.62,.25,.09,.02,.01,.02,.03,.10,.32,.57,.87],exp:[.10,.18,.45,1,1.30,1.32,1.18,.96,.74,.28,.12,.08]};
-    var plans={},scenario=all.filter(function(d){return d.key<today;}),usedHistory=false;
+    // 7.3.3: de prognose volgt per maand de werkelijke dagen van dezelfde maand vorig jaar
+    // (afname, teruglevering, pv en de bedragen die Balans toen rekende). Seizoensfactoren op
+    // een paar recente weken gaven onzin: handelsexport van de accu is geen zonnestroom, en
+    // novemberprijzen horen niet bij zomerse teruglevering. Saldering en btw op teruglevering
+    // na 2027 regelt beOvCalculate, net als voor echte dagen.
+    var pool=new Map();
+    (history||[]).concat(complete).forEach(function(d){if(d.key<today&&!d.voorlopig&&!d.deelresultaat)pool.set(d.key,d);});
+    // Alleen als vorig jaar ontbreekt: ruwe raming. Afname met de maandfactoren uit 5.0,
+    // teruglevering vlak op het recente daggemiddelde (niet opgeschaald met de zon).
+    var impFactor=[1,.62,.25,.09,.02,.01,.02,.03,.10,.32,.57,.87];
+    var baseImp=base.reduce(function(sum,d){return sum+d.imp/impFactor[+d.key.slice(5,7)-1];},0)/base.length;
+    var baseBuy=beOvSum(base,'imp')>0?beOvSum(base,'inkoop')/beOvSum(base,'imp'):0;
+    var baseExp=beOvSum(base,'exp')/base.length,baseSell=beOvSum(base,'exp')>0?beOvSum(base,'verkoop')/beOvSum(base,'exp'):0;
+    var plans={},scenario=all.filter(function(d){return d.key<today;}),usedHistory=0,usedRough=0;
     beOvMonths(today,range.b).forEach(function(month){
-      var prior=String(+month.slice(0,4)-1)+month.slice(4),old=complete.filter(function(d){return d.key.slice(0,7)===prior;}),plan={};
-      ['imp','exp'].forEach(function(k){
-        var factor=factors[k],target=factor[+month.slice(5,7)-1];
-        var normalized=base.reduce(function(sum,d){return sum+d[k]/factor[+d.key.slice(5,7)-1];},0)/base.length;
-        plan[k]=normalized*target;
-        var priceKey=k==='imp'?'inkoop':'verkoop',volume=beOvSum(base,k);
-        plan[priceKey]=volume>0?plan[k]*beOvSum(base,priceKey)/volume:0;
-        // Vorig jaar weegt 60%, de recente seizoensraming 40%, zoals de
-        // combinatie in 5.0. Alleen een volledige bronmaand mag meetellen.
-        var next=beOvDate(prior+'-01');next.setUTCMonth(next.getUTCMonth()+1);
-        if(old.length===beOvDays(prior+'-01',beOvAdd(beOvISO(next),-1))){
-          plan[k]=.6*beOvSum(old,k)/old.length+.4*plan[k];
-          plan[priceKey]=.6*beOvSum(old,priceKey)/old.length+.4*plan[priceKey];usedHistory=true;
-        }
-      });plans[month]=plan;
+      var prior=String(+month.slice(0,4)-1)+month.slice(4),next=beOvDate(prior+'-01');next.setUTCMonth(next.getUTCMonth()+1);
+      var days=beOvDays(prior+'-01',beOvAdd(beOvISO(next),-1)),old=[];
+      pool.forEach(function(d){if(d.key.slice(0,7)===prior)old.push(d);});
+      if(old.length>=days*.8){
+        var n=old.length,plan={bron:'vorig jaar'};
+        ['imp','exp','inkoop','verkoop','pv'].forEach(function(k){plan[k]=beOvSum(old,k)/n;});
+        plan.pvBekend=old.every(function(d){return d.pvBekend===true;});
+        plans[month]=plan;usedHistory++;
+      } else {
+        var t=impFactor[+month.slice(5,7)-1]*baseImp;
+        plans[month]={bron:'raming',imp:t,inkoop:t*baseBuy,exp:baseExp,verkoop:baseExp*baseSell};usedRough++;
+      }
     });
     for(var key=today;key<=range.b;key=beOvAdd(key,1))scenario.push(Object.assign({key:key,forecast:true},plans[key.slice(0,7)]));
-    return {rows:beOvCalculate(scenario,settings),reason:'',base:base.length,history:usedHistory};
+    return {rows:beOvCalculate(scenario,settings),reason:'',base:base.length,history:usedHistory,rough:usedRough};
   }
 
   function beOvApplyMonthResult(target,result){
@@ -179,7 +186,8 @@
         if(higherContract)r.ebEx=null;
         r.buyEx = r.inkoop / BTW; r.sellEx = r.verkoop / BTW;
         r.buyShown = settings.vat ? r.inkoop : r.buyEx;
-        r.sellShown = settings.vat ? r.verkoop : r.sellEx;
+        // 7.3.3: vanaf 2027 geen btw meer op teruglevering (geen saldering meer).
+        r.sellShown = settings.vat && r.key < '2027-01-01' ? r.verkoop : r.sellEx;
         r.ebShown = !settings.tax ? 0 : r.ebEx === null ? null : r.ebEx * (settings.vat ? BTW : 1);
         r.ebGrossShown=!settings.tax?0:r.ebGrossEx===null?null:r.ebGrossEx*(settings.vat?BTW:1);
         r.ebCreditShown=!settings.tax?0:r.ebCreditEx===null?null:r.ebCreditEx*(settings.vat?BTW:1);
@@ -494,6 +502,31 @@
       mergeOwnCache();
       $('refresh').disabled = false; $('csv').disabled = false; render();
       refreshOwnCache();
+      loadHistory(latest);
+    }
+    // 7.3.3: de maanden van vorig jaar vóór de geladen periode, alleen voor de prognose.
+    // Los van de rest: een fout hier blokkeert niets, de prognose valt dan terug op de ruwe raming.
+    var historyCache=new Map();
+    async function loadHistory(target){
+      if(!target)return;
+      var today=iso(new Date()),start=beOvAdd(today,-366).slice(0,7)+'-01',to=beOvAdd(target.from,-1);
+      if(start<iso(cfg.start))start=iso(cfg.start);
+      if(to<start){target.history=[];if(latest===target)render();return;}
+      var key=target.id+':'+start+':'+to,saved=historyCache.get(key);
+      if(saved&&Date.now()-saved.at<6*3600000){target.history=saved.rows;if(latest===target)render();return;}
+      var months=beOvMonths(start,to),rows=[],cursor=0;
+      async function worker(){
+        while(cursor<months.length){
+          var month=months[cursor++];
+          try{var got=await fetchMonth(target.id,month);rows=rows.concat(got.rows||[]);}catch(_){}
+          if(latest!==target)return;
+        }
+      }
+      await Promise.all([worker(),worker()]);
+      if(latest!==target)return;
+      rows=rows.filter(function(d){return d.key>=start&&d.key<=to;}).sort(function(a,b){return a.key.localeCompare(b.key);});
+      historyCache.set(key,{at:Date.now(),rows:rows});
+      target.history=rows;render();
     }
     function mergeOwnCache(){
       if(!latest)return;
@@ -672,7 +705,7 @@
       var partial=rows.some(function(d){return d.key<today&&d.deelresultaat;});
       var statement=beOvStatementData(all,r,s,end),f=beOvFixed(r.a,end,s),comparison=!s.tax||!s.vat;
       var ledgerRange=statementRange(r),ledgerEnd=ledgerRange.b<today?ledgerRange.b:today,ledgerStatement=beOvStatementData(all,ledgerRange,s,ledgerEnd);
-      var forecast=beOvForecast(all,ledgerRange,s,today),prediction=null;
+      var forecast=latest.history===undefined?{rows:null,reason:'laden',base:0}:beOvForecast(all,ledgerRange,s,today,latest.history),prediction=null;
       var blocked=missing||latest.contextMissing||partial||latest.contextPartial||latest.errors.length;
       if(forecast.rows&&!blocked)prediction=beOvStatementData(forecast.rows,ledgerRange,s,ledgerRange.b);
       var cacheDays=provisional.filter(function(d){return d.eigenCache;}).map(function(d){return d.key;});
@@ -693,7 +726,7 @@
         '<span>Stroom <strong class="'+signedClass(t.result)+'">'+signedMoney(rows.length?t.result:null)+'</strong>'+(netRate?' <small>· '+netRate+'</small>':'')+'</span></div>';
       var html='<section class="panel"><div class="section-head"><h2>Inkoop en verkoop</h2><div class="unit-switch" role="group" aria-label="Grafiekeenheid"><button type="button" data-chart-unit="eur" aria-pressed="'+(chartUnit==='eur')+'">Euro</button><button type="button" data-chart-unit="kwh" aria-pressed="'+(chartUnit==='kwh')+'">kWh</button></div><span class="badge">'+esc((s.tax?'Met EB':'Zonder EB')+' · '+(s.vat?'met btw':'zonder btw'))+'</span></div>'+purchaseSummary+'<div class="chart">'+barChart(chartRows)+'</div><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>'+(chartUnit==='eur'?'Inkoop':'Afname')+'</span><span><i class="dot" style="background:var(--green)"></i>'+(chartUnit==='eur'?'Verkoop':'Teruglevering')+'</span>'+(chartUnit==='eur'?'<span><i class="dot" style="background:var(--purple)"></i>Stroomresultaat</span>':'')+'</div><div class="chart-legend"><span class="chart-hint">Tik op een balk · klik voor vastzetten</span></div><p class="help">2 cent opslag incl. btw per kWh is inbegrepen bij inkoop én verkoop. '+(provisional.length?(chartRows.some(function(p){return p.key.length===10;})?'Arcering = eigen cache / voorlopig. ':'Inclusief voorlopige cachedagen. '):'')+'EB na saldering volgens de gekozen contractinstellingen.</p></section>';
       html+='<section class="panel"><h2>'+($('period').value==='month'?'Jouw contractmaandstaat':'Jouw maandstaat')+'</h2><p class="ledger-dates">'+date(ledgerRange.a)+' t/m '+date(ledgerRange.b)+'</p>'+summary+monthStatement(ledgerStatement,prediction,ledgerRange)+'<p class="help">Stroom = verkoop − inkoop (inclusief gekozen EB/btw). Vaste k. = belastingvermindering − levering − netbeheer. Saldo = opgeteld vanaf het begin van deze selectie. '+(s.paymentMode==='actual'?'Voorschotten zijn je ingevoerde betalingen.':'Voorschotten volgen je ingangsdatums, naar rato van dagen; geen bevestigde bankbetalingen.')+'</p>';
-      if(prediction)html+='<p class="help">~ Seizoensraming met de maandfactoren uit 5.0 en '+forecast.base+' recente complete dagen.'+(forecast.history?' Beschikbare volledige maanden van vorig jaar wegen 60% mee.':' Geen volledige vergelijkbare maand van vorig jaar beschikbaar.')+' De eerste prognosemaand verwerkt ook de verwachte contractcorrectie voor saldering; het eindsaldo sluit daarop aan. Geen weers- of prijsvoorspelling.</p>';
+      if(prediction)html+='<p class="help">~ Prognose per maand op basis van dezelfde maand vorig jaar: werkelijke afname, teruglevering en de bedragen van toen'+(forecast.rough?' ('+forecast.rough+' '+(forecast.rough===1?'maand':'maanden')+' zonder vorig jaar: ruwe raming, afname met seizoensfactoren en teruglevering vlak op de laatste '+forecast.base+' dagen)':'')+'. Vanaf 1 januari 2027 zonder saldering: alle afname met EB, teruglevering zonder EB-teruggave en zonder btw. De eerste prognosemaand verwerkt ook de verwachte contractcorrectie voor saldering. Geen weers- of prijsvoorspelling.</p>';
       else if(forecast.reason!=='afgelopen')html+='<p class="help">'+(blocked?'Geen totaalprognose: ontbrekende of onvolledige historie. Een totaalprognose zou ontbrekende historie verbergen.':'Prognose beschikbaar vanaf 7 complete brondagen in de laatste 28 dagen.')+'</p>';
       if(comparison)html+='<p class="help">Zonder EB of btw is het saldo een vergelijking, geen factuurbedrag.</p>';
       if(todayRow&&(todayRow.deelresultaat||todayRow.voorlopig))html+='<p class="help">Vandaag is nog onvolledig. Vaste dagkosten en voorschot lopen t/m vandaag.'+(todayRow.prijsOnvolledig?' Niet alle gemeten stroom heeft al een prijs; alleen het geprijsde deel telt mee.':'')+'</p>';
