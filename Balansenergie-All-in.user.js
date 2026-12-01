@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Balansenergie All-in
 // @namespace    paq.balansenergie
-// @version      7.3.2
+// @version      7.4
 // @description  Financieel overzicht, onafhankelijke Coulombtelling in/uit met instelbare accucapaciteit, BID-historie, TenneT-regelvermogen, EPEX, darkmode en kwartier-CSV voor het Balansenergie-dashboard.
 // @homepageURL  https://github.com/paqpaqpaq/BEdashboard
 // @updateURL    https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/Balansenergie-All-in.meta.js
@@ -473,12 +473,12 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
 
   document.documentElement.setAttribute(
     BE_RUNTIME_GUARD,
-    '7.3.2'
+    '7.4'
   );
 
   // 6.8.3.4: klein balkje bovenin als er op GitHub een nieuwere versie staat.
   (function beUpdateMelding() {
-    var HUIDIG = '7.3.2', BASIS = 'https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/';
+    var HUIDIG = '7.4', BASIS = 'https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/';
     var CACHE = 'be_update_check_v1', NEGEER = 'be_update_genegeerd_v1', UUR = 600000;
     function vergelijk(a, b) {
       a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -12304,7 +12304,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
         'color:' +
         D.paars +
         ';">' +
-        'Instellingen v7.3.2' +
+        'Instellingen v7.4' +
         '</div>' +
 
         '<span id="be-p-sluit" style="' +
@@ -12850,34 +12850,41 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
     return Array.from(map.values()).sort(function(a,b){return a.key.localeCompare(b.key);});
   }
 
-  function beOvForecast(all, range, settings, today) {
+  function beOvForecast(all, range, settings, today, history) {
     var complete=all.filter(function(d){return d.key<today&&!d.voorlopig&&!d.deelresultaat;}),
         base=complete.filter(function(d){return d.key>=beOvAdd(today,-28);});
     if(range.b<today)return {rows:null,reason:'afgelopen',base:base.length};
     if(base.length<7)return {rows:null,reason:'weinig',base:base.length};
-    // Dezelfde maandfactoren als de kWh-prognose in 5.0. Reken kWh en
-    // bronbedragen apart, zodat de prognose controleerbaar blijft met huidige EB.
-    var factors={imp:[1,.62,.25,.09,.02,.01,.02,.03,.10,.32,.57,.87],exp:[.10,.18,.45,1,1.30,1.32,1.18,.96,.74,.28,.12,.08]};
-    var plans={},scenario=all.filter(function(d){return d.key<today;}),usedHistory=false;
+    // 7.3.3: de prognose volgt per maand de werkelijke dagen van dezelfde maand vorig jaar
+    // (afname, teruglevering, pv en de bedragen die Balans toen rekende). Seizoensfactoren op
+    // een paar recente weken gaven onzin: handelsexport van de accu is geen zonnestroom, en
+    // novemberprijzen horen niet bij zomerse teruglevering. Saldering en btw op teruglevering
+    // na 2027 regelt beOvCalculate, net als voor echte dagen.
+    var pool=new Map();
+    (history||[]).concat(complete).forEach(function(d){if(d.key<today&&!d.voorlopig&&!d.deelresultaat)pool.set(d.key,d);});
+    // Alleen als vorig jaar ontbreekt: ruwe raming. Afname met de maandfactoren uit 5.0,
+    // teruglevering vlak op het recente daggemiddelde (niet opgeschaald met de zon).
+    var impFactor=[1,.62,.25,.09,.02,.01,.02,.03,.10,.32,.57,.87];
+    var baseImp=base.reduce(function(sum,d){return sum+d.imp/impFactor[+d.key.slice(5,7)-1];},0)/base.length;
+    var baseBuy=beOvSum(base,'imp')>0?beOvSum(base,'inkoop')/beOvSum(base,'imp'):0;
+    var baseExp=beOvSum(base,'exp')/base.length,baseSell=beOvSum(base,'exp')>0?beOvSum(base,'verkoop')/beOvSum(base,'exp'):0;
+    var plans={},scenario=all.filter(function(d){return d.key<today;}),usedHistory=0,usedRough=0;
     beOvMonths(today,range.b).forEach(function(month){
-      var prior=String(+month.slice(0,4)-1)+month.slice(4),old=complete.filter(function(d){return d.key.slice(0,7)===prior;}),plan={};
-      ['imp','exp'].forEach(function(k){
-        var factor=factors[k],target=factor[+month.slice(5,7)-1];
-        var normalized=base.reduce(function(sum,d){return sum+d[k]/factor[+d.key.slice(5,7)-1];},0)/base.length;
-        plan[k]=normalized*target;
-        var priceKey=k==='imp'?'inkoop':'verkoop',volume=beOvSum(base,k);
-        plan[priceKey]=volume>0?plan[k]*beOvSum(base,priceKey)/volume:0;
-        // Vorig jaar weegt 60%, de recente seizoensraming 40%, zoals de
-        // combinatie in 5.0. Alleen een volledige bronmaand mag meetellen.
-        var next=beOvDate(prior+'-01');next.setUTCMonth(next.getUTCMonth()+1);
-        if(old.length===beOvDays(prior+'-01',beOvAdd(beOvISO(next),-1))){
-          plan[k]=.6*beOvSum(old,k)/old.length+.4*plan[k];
-          plan[priceKey]=.6*beOvSum(old,priceKey)/old.length+.4*plan[priceKey];usedHistory=true;
-        }
-      });plans[month]=plan;
+      var prior=String(+month.slice(0,4)-1)+month.slice(4),next=beOvDate(prior+'-01');next.setUTCMonth(next.getUTCMonth()+1);
+      var days=beOvDays(prior+'-01',beOvAdd(beOvISO(next),-1)),old=[];
+      pool.forEach(function(d){if(d.key.slice(0,7)===prior)old.push(d);});
+      if(old.length>=days*.8){
+        var n=old.length,plan={bron:'vorig jaar'};
+        ['imp','exp','inkoop','verkoop','pv'].forEach(function(k){plan[k]=beOvSum(old,k)/n;});
+        plan.pvBekend=old.every(function(d){return d.pvBekend===true;});
+        plans[month]=plan;usedHistory++;
+      } else {
+        var t=impFactor[+month.slice(5,7)-1]*baseImp;
+        plans[month]={bron:'raming',imp:t,inkoop:t*baseBuy,exp:baseExp,verkoop:baseExp*baseSell};usedRough++;
+      }
     });
     for(var key=today;key<=range.b;key=beOvAdd(key,1))scenario.push(Object.assign({key:key,forecast:true},plans[key.slice(0,7)]));
-    return {rows:beOvCalculate(scenario,settings),reason:'',base:base.length,history:usedHistory};
+    return {rows:beOvCalculate(scenario,settings),reason:'',base:base.length,history:usedHistory,rough:usedRough};
   }
 
   function beOvApplyMonthResult(target,result){
@@ -12962,7 +12969,8 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
         if(higherContract)r.ebEx=null;
         r.buyEx = r.inkoop / BTW; r.sellEx = r.verkoop / BTW;
         r.buyShown = settings.vat ? r.inkoop : r.buyEx;
-        r.sellShown = settings.vat ? r.verkoop : r.sellEx;
+        // 7.3.3: vanaf 2027 geen btw meer op teruglevering (geen saldering meer).
+        r.sellShown = settings.vat && r.key < '2027-01-01' ? r.verkoop : r.sellEx;
         r.ebShown = !settings.tax ? 0 : r.ebEx === null ? null : r.ebEx * (settings.vat ? BTW : 1);
         r.ebGrossShown=!settings.tax?0:r.ebGrossEx===null?null:r.ebGrossEx*(settings.vat?BTW:1);
         r.ebCreditShown=!settings.tax?0:r.ebCreditEx===null?null:r.ebCreditEx*(settings.vat?BTW:1);
@@ -13114,7 +13122,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
 @media(max-width:560px){.fields input,.fields select,.toggles select,.settings-grid input,.settings-grid select,.payment-row input,#advance-history input,.appearance-settings select{font-size:16px;min-height:44px;height:44px}.toggles label{width:100%}.toggles select{width:100%}.appearance-settings{align-items:stretch;flex-direction:column;gap:12px}.appearance-settings label{min-width:0;width:100%}.settings-grid{gap:14px}.period-navigation{max-width:100%}}
 
       </style><div class="page"><div class="wrap">
-        <header class="top">${button('☰ Menu','id="mobile-menu" class="mobile-menu" hidden aria-label="Dashboardmenu openen"')}<h1 id="title" tabindex="-1">Financieel <small style="font-size:11px;font-weight:500">7.3.2</small></h1><div class="actions">${button('Instellingen & uitleg','id="options" aria-expanded="false" aria-controls="settings"')}${button('↻','id="refresh" aria-label="Vernieuwen"')}</div></header>
+        <header class="top">${button('☰ Menu','id="mobile-menu" class="mobile-menu" hidden aria-label="Dashboardmenu openen"')}<h1 id="title" tabindex="-1">Financieel <small style="font-size:11px;font-weight:500">7.4</small></h1><div class="actions">${button('Instellingen & uitleg','id="options" aria-expanded="false" aria-controls="settings"')}${button('↻','id="refresh" aria-label="Vernieuwen"')}</div></header>
         <div class="filters"><select id="period" aria-label="Periode" hidden><option value="month">Maand</option><option value="year">Jaar</option><option value="contract">Contractjaar</option><option value="custom">Eigen periode</option></select><div class="period-bar"><div class="period-switch" role="group" aria-label="Periode kiezen">${button('Maand','data-preset="month" aria-pressed="false"')}${button('Jaar','data-preset="year" aria-pressed="false"')}${button('Contract','data-preset="contract" aria-pressed="true"')}${button('Zelf kiezen','data-preset="custom" aria-pressed="false"')}</div><div class="fields period-navigation">${button('←','id="prev" aria-label="Vorige periode"')}<label id="month-field">Maand<input id="month" type="month" value="${monthNow}"></label><label id="year-field" hidden>Jaar<select id="year"></select></label><label id="contract-field" hidden>Contract<select id="contract"></select></label><label id="from-field" hidden>Van<input id="from" type="date"></label><label id="to-field" hidden>Tot en met<input id="to" type="date"></label>${button('→','id="next" aria-label="Volgende periode"')}${button('Nu','id="current-period" title="Ga naar de huidige maand, het huidige jaar of contract"')}</div></div><div class="toggles"><label>Prijsweergave<select id="price-mode"><option value="allin">All-in + opslag (EB en btw)</option><option value="bare">Kaal + opslag (zonder EB/btw)</option></select></label><span id="basis" class="badge"></span><small id="filter-dates"></small></div></div>
 
         <div id="status" role="status" aria-live="polite" class="notice"></div>
@@ -13282,6 +13290,31 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
       mergeOwnCache();
       $('refresh').disabled = false; $('csv').disabled = false; render();
       refreshOwnCache();
+      loadHistory(latest);
+    }
+    // 7.3.3: de maanden van vorig jaar vóór de geladen periode, alleen voor de prognose.
+    // Los van de rest: een fout hier blokkeert niets, de prognose valt dan terug op de ruwe raming.
+    var historyCache=new Map();
+    async function loadHistory(target){
+      if(!target)return;
+      var today=iso(new Date()),start=beOvAdd(today,-366).slice(0,7)+'-01',to=beOvAdd(target.from,-1);
+      if(start<iso(cfg.start))start=iso(cfg.start);
+      if(to<start){target.history=[];if(latest===target)render();return;}
+      var key=target.id+':'+start+':'+to,saved=historyCache.get(key);
+      if(saved&&Date.now()-saved.at<6*3600000){target.history=saved.rows;if(latest===target)render();return;}
+      var months=beOvMonths(start,to),rows=[],cursor=0;
+      async function worker(){
+        while(cursor<months.length){
+          var month=months[cursor++];
+          try{var got=await fetchMonth(target.id,month);rows=rows.concat(got.rows||[]);}catch(_){}
+          if(latest!==target)return;
+        }
+      }
+      await Promise.all([worker(),worker()]);
+      if(latest!==target)return;
+      rows=rows.filter(function(d){return d.key>=start&&d.key<=to;}).sort(function(a,b){return a.key.localeCompare(b.key);});
+      historyCache.set(key,{at:Date.now(),rows:rows});
+      target.history=rows;render();
     }
     function mergeOwnCache(){
       if(!latest)return;
@@ -13460,7 +13493,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
       var partial=rows.some(function(d){return d.key<today&&d.deelresultaat;});
       var statement=beOvStatementData(all,r,s,end),f=beOvFixed(r.a,end,s),comparison=!s.tax||!s.vat;
       var ledgerRange=statementRange(r),ledgerEnd=ledgerRange.b<today?ledgerRange.b:today,ledgerStatement=beOvStatementData(all,ledgerRange,s,ledgerEnd);
-      var forecast=beOvForecast(all,ledgerRange,s,today),prediction=null;
+      var forecast=latest.history===undefined?{rows:null,reason:'laden',base:0}:beOvForecast(all,ledgerRange,s,today,latest.history),prediction=null;
       var blocked=missing||latest.contextMissing||partial||latest.contextPartial||latest.errors.length;
       if(forecast.rows&&!blocked)prediction=beOvStatementData(forecast.rows,ledgerRange,s,ledgerRange.b);
       var cacheDays=provisional.filter(function(d){return d.eigenCache;}).map(function(d){return d.key;});
@@ -13481,7 +13514,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
         '<span>Stroom <strong class="'+signedClass(t.result)+'">'+signedMoney(rows.length?t.result:null)+'</strong>'+(netRate?' <small>· '+netRate+'</small>':'')+'</span></div>';
       var html='<section class="panel"><div class="section-head"><h2>Inkoop en verkoop</h2><div class="unit-switch" role="group" aria-label="Grafiekeenheid"><button type="button" data-chart-unit="eur" aria-pressed="'+(chartUnit==='eur')+'">Euro</button><button type="button" data-chart-unit="kwh" aria-pressed="'+(chartUnit==='kwh')+'">kWh</button></div><span class="badge">'+esc((s.tax?'Met EB':'Zonder EB')+' · '+(s.vat?'met btw':'zonder btw'))+'</span></div>'+purchaseSummary+'<div class="chart">'+barChart(chartRows)+'</div><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>'+(chartUnit==='eur'?'Inkoop':'Afname')+'</span><span><i class="dot" style="background:var(--green)"></i>'+(chartUnit==='eur'?'Verkoop':'Teruglevering')+'</span>'+(chartUnit==='eur'?'<span><i class="dot" style="background:var(--purple)"></i>Stroomresultaat</span>':'')+'</div><div class="chart-legend"><span class="chart-hint">Tik op een balk · klik voor vastzetten</span></div><p class="help">2 cent opslag incl. btw per kWh is inbegrepen bij inkoop én verkoop. '+(provisional.length?(chartRows.some(function(p){return p.key.length===10;})?'Arcering = eigen cache / voorlopig. ':'Inclusief voorlopige cachedagen. '):'')+'EB na saldering volgens de gekozen contractinstellingen.</p></section>';
       html+='<section class="panel"><h2>'+($('period').value==='month'?'Jouw contractmaandstaat':'Jouw maandstaat')+'</h2><p class="ledger-dates">'+date(ledgerRange.a)+' t/m '+date(ledgerRange.b)+'</p>'+summary+monthStatement(ledgerStatement,prediction,ledgerRange)+'<p class="help">Stroom = verkoop − inkoop (inclusief gekozen EB/btw). Vaste k. = belastingvermindering − levering − netbeheer. Saldo = opgeteld vanaf het begin van deze selectie. '+(s.paymentMode==='actual'?'Voorschotten zijn je ingevoerde betalingen.':'Voorschotten volgen je ingangsdatums, naar rato van dagen; geen bevestigde bankbetalingen.')+'</p>';
-      if(prediction)html+='<p class="help">~ Seizoensraming met de maandfactoren uit 5.0 en '+forecast.base+' recente complete dagen.'+(forecast.history?' Beschikbare volledige maanden van vorig jaar wegen 60% mee.':' Geen volledige vergelijkbare maand van vorig jaar beschikbaar.')+' De eerste prognosemaand verwerkt ook de verwachte contractcorrectie voor saldering; het eindsaldo sluit daarop aan. Geen weers- of prijsvoorspelling.</p>';
+      if(prediction)html+='<p class="help">~ Prognose per maand op basis van dezelfde maand vorig jaar: werkelijke afname, teruglevering en de bedragen van toen'+(forecast.rough?' ('+forecast.rough+' '+(forecast.rough===1?'maand':'maanden')+' zonder vorig jaar: ruwe raming, afname met seizoensfactoren en teruglevering vlak op de laatste '+forecast.base+' dagen)':'')+'. Vanaf 1 januari 2027 zonder saldering: alle afname met EB, teruglevering zonder EB-teruggave en zonder btw. De eerste prognosemaand verwerkt ook de verwachte contractcorrectie voor saldering. Geen weers- of prijsvoorspelling.</p>';
       else if(forecast.reason!=='afgelopen')html+='<p class="help">'+(blocked?'Geen totaalprognose: ontbrekende of onvolledige historie. Een totaalprognose zou ontbrekende historie verbergen.':'Prognose beschikbaar vanaf 7 complete brondagen in de laatste 28 dagen.')+'</p>';
       if(comparison)html+='<p class="help">Zonder EB of btw is het saldo een vergelijking, geen factuurbedrag.</p>';
       var plafond={};all.forEach(function(d){if(d.salderingPlafondKwh>0.5&&d.key>=ledgerRange.a&&d.key<=ledgerRange.b)plafond[d.contract]=d;});
@@ -14511,7 +14544,7 @@ function beFactuurAnalyse(f) {
       .af{color:var(--bad)!important} .balken{border:1px solid var(--line);border-radius:10px;overflow:hidden} .balk summary,.balk.tot,.balk.kopr{display:grid;grid-template-columns:minmax(140px,1fr) 1.4fr 100px 120px 90px 190px;gap:10px;align-items:center;padding:8px 12px;list-style:none;cursor:pointer;border-bottom:1px solid var(--line)} .balk summary::-webkit-details-marker{display:none} .balk.tot{font-weight:700;cursor:default;border-bottom:0} .bb{position:relative;height:12px;background:linear-gradient(var(--line),var(--line)) 50% 0/1px 100% no-repeat} .bb i{position:absolute;top:0;bottom:0;border-radius:3px} .kost{background:#d9534f;fill:#d9534f} .teg{background:#2f9e5b;fill:#2f9e5b} .bw{text-align:right;font-variant-numeric:tabular-nums} .balk.kopr{font-size:11px;color:var(--muted);font-weight:600;cursor:default;text-transform:uppercase;letter-spacing:.03em} .balk.kopr span:nth-child(n+3){text-align:right} .balk.kopr span:last-child{text-align:left} .bo{font-size:12.5px;white-space:nowrap} ul.regels{columns:1} ul.regels li{padding:3px 0;color:var(--muted);font-size:12.5px} .bb.mini{display:block;height:10px;width:130px} table.mnd td{vertical-align:middle} .balk.gasr{grid-template-columns:minmax(140px,1fr) 1.4fr 100px;cursor:default;border-bottom:1px solid var(--line)} .bd{padding:4px 12px 10px;color:var(--muted);font-size:12.5px;border-bottom:1px solid var(--line)} .bd p{margin:4px 0} svg.mnd{width:100%;max-width:760px;height:auto;color:var(--ink)} svg.mnd text{font-size:10px;fill:var(--muted)} .oordeel{margin:14px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px} .okk{color:var(--ok)} .s.methode{color:var(--purple)} .s.onb{color:var(--muted)} table.posten td:first-child{white-space:normal;max-width:520px} table.opbouw td:nth-child(2){text-align:right} .kern b{font-size:20px}
     </style>
     <div class="wrap">
-      <h1>Fact(uur)checker <small style="font-size:11px;font-weight:500">7.3.2</small></h1>
+      <h1>Fact(uur)checker <small style="font-size:11px;font-weight:500">7.4</small></h1>
       <p class="sub">Voor de <b>jaar- of eindafrekening</b> van Balans (niet de maandelijkse termijnfactuur). Leest de nota uit, zet elke post naast de regels en elke maand naast je dashboard.</p>
       <div class="drop" id="drop">Sleep je jaar- of eindafrekening van Balans (pdf) hierheen of klik om te kiezen<input id="file" type="file" accept="application/pdf,.pdf" multiple hidden></div>
       <div id="fout" class="fout"></div>
@@ -17146,7 +17179,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:#5a5561;--be-cap-surface:rg
       try{await persist([],{t:r.t,soc:+form.elements.soc.value,kind:'handmatig'});compute();render();}catch(e){error='Herijken niet opgeslagen: '+e.message;render();}
     };
     p.querySelector('[data-export]').onclick=()=>{
-      const blob=new Blob([JSON.stringify({version:'7.3.2',installation:id,settings:settings(),...record,events:result?.events},null,2)],{type:'application/json'});
+      const blob=new Blob([JSON.stringify({version:'7.4',installation:id,settings:settings(),...record,events:result?.events},null,2)],{type:'application/json'});
       const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Balansenergie-coulombtelling-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     };return p;
   }
@@ -18298,7 +18331,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:#5a5561;--be-cap-surface:rg
       s?.authBlocked?'Automatisch gepauzeerd na toegangsweigering. Test opnieuw na controle van de sleutel.':
       wait?'Volgende aanvraag over '+wait+' s.':'Wacht op de gedeelde aanvraagplanner.');
     text('[data-diagnostic]','Omgeving: '+(config.environment||'production')+'\nEndpoint: '+HOSTS[config.environment||'production']+PATH+
-      '\nDashboardversie: 7.3.2'+
+      '\nDashboardversie: 7.4'+
       '\nVerbindingsmodule: '+REQUEST_REVISION+
       '\nUserscriptmanager: '+managerDescription()+
       '\nNetwerkfunctie userscriptmanager: '+(manager().request?'beschikbaar':'ontbreekt')+

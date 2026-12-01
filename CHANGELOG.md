@@ -1,5 +1,10 @@
 # Changelog
 
+## 7.4 — 1 december 2026
+
+- Prognose gebaseerd op dezelfde maand vorig jaar (werkelijke afname, teruglevering en bedragen) in plaats van seizoensfactoren op de laatste weken; zonder vorig jaar een ruwe raming.
+- Vanaf 1 januari 2027 geen saldering en geen btw meer op teruglevering, ook voor echte dagen in 2027.
+
 ## 7.3.2 — 30 november 2026
 
 - Achter Stroom staat nu het gemiddelde tarief per netto kWh (afname − teruglevering), net als bij Inkoop en Verkoop.
