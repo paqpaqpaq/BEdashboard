@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Balansenergie All-in
 // @namespace    paq.balansenergie
-// @version      7.4
+// @version      7.5
 // @description  Financieel overzicht, onafhankelijke Coulombtelling in/uit met instelbare accucapaciteit, BID-historie, TenneT-regelvermogen, EPEX, darkmode en kwartier-CSV voor het Balansenergie-dashboard.
-// @homepageURL  https://github.com/paqpaqpaq/BEdashboard
-// @updateURL    https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/Balansenergie-All-in.meta.js
-// @downloadURL  https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/Balansenergie-All-in.user.js
-// @supportURL   https://github.com/paqpaqpaq/BEdashboard/issues
+// @homepageURL  https://github.com/DonDerOp/BEdashboard
+// @updateURL    https://raw.githubusercontent.com/DonDerOp/BEdashboard/main/Balansenergie-All-in.meta.js
+// @downloadURL  https://raw.githubusercontent.com/DonDerOp/BEdashboard/main/Balansenergie-All-in.user.js
+// @supportURL   https://github.com/DonDerOp/BEdashboard/issues
 // @match        *://dashboard.balansenergie.nl/*
 // @run-at       document-start
 // @grant        GM.xmlHttpRequest
@@ -473,12 +473,12 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
 
   document.documentElement.setAttribute(
     BE_RUNTIME_GUARD,
-    '7.4'
+    '7.5'
   );
 
   // 6.8.3.4: klein balkje bovenin als er op GitHub een nieuwere versie staat.
   (function beUpdateMelding() {
-    var HUIDIG = '7.4', BASIS = 'https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/';
+    var HUIDIG = '7.5', BASIS = 'https://raw.githubusercontent.com/DonDerOp/BEdashboard/main/';
     var CACHE = 'be_update_check_v1', NEGEER = 'be_update_genegeerd_v1', UUR = 600000;
     function vergelijk(a, b) {
       a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -493,7 +493,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
       var a = 'color:#fff;text-decoration:underline;text-underline-offset:2px';
       d.innerHTML = '<span>Balansenergie All-in ' + v + ' is beschikbaar <span style="opacity:.75;font-weight:500">(je hebt ' + HUIDIG + ')</span></span>' +
         '<a href="' + BASIS + 'Balansenergie-All-in.user.js" target="_blank" rel="noopener" style="' + a + '">Bijwerken</a>' +
-        '<a href="https://github.com/paqpaqpaq/BEdashboard/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="' + a + ';font-weight:500">Wat is nieuw</a>' +
+        '<a href="https://github.com/DonDerOp/BEdashboard/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="' + a + ';font-weight:500">Wat is nieuw</a>' +
         '<button type="button" aria-label="Verbergen" style="border:0;background:rgba(255,255,255,.18);color:#fff;width:22px;height:22px;border-radius:50%;cursor:pointer;font:600 14px/22px system-ui;padding:0">×</button>';
       d.querySelector('button').addEventListener('click', function () { try { localStorage.setItem(NEGEER, v); } catch (e) {} d.remove(); });
       document.body.appendChild(d);
@@ -12304,7 +12304,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
         'color:' +
         D.paars +
         ';">' +
-        'Instellingen v7.4' +
+        'Instellingen v7.5' +
         '</div>' +
 
         '<span id="be-p-sluit" style="' +
@@ -13122,7 +13122,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:var(--be-theme-line);--be-c
 @media(max-width:560px){.fields input,.fields select,.toggles select,.settings-grid input,.settings-grid select,.payment-row input,#advance-history input,.appearance-settings select{font-size:16px;min-height:44px;height:44px}.toggles label{width:100%}.toggles select{width:100%}.appearance-settings{align-items:stretch;flex-direction:column;gap:12px}.appearance-settings label{min-width:0;width:100%}.settings-grid{gap:14px}.period-navigation{max-width:100%}}
 
       </style><div class="page"><div class="wrap">
-        <header class="top">${button('☰ Menu','id="mobile-menu" class="mobile-menu" hidden aria-label="Dashboardmenu openen"')}<h1 id="title" tabindex="-1">Financieel <small style="font-size:11px;font-weight:500">7.4</small></h1><div class="actions">${button('Instellingen & uitleg','id="options" aria-expanded="false" aria-controls="settings"')}${button('↻','id="refresh" aria-label="Vernieuwen"')}</div></header>
+        <header class="top">${button('☰ Menu','id="mobile-menu" class="mobile-menu" hidden aria-label="Dashboardmenu openen"')}<h1 id="title" tabindex="-1">Financieel <small style="font-size:11px;font-weight:500">7.5</small></h1><div class="actions">${button('Instellingen & uitleg','id="options" aria-expanded="false" aria-controls="settings"')}${button('↻','id="refresh" aria-label="Vernieuwen"')}</div></header>
         <div class="filters"><select id="period" aria-label="Periode" hidden><option value="month">Maand</option><option value="year">Jaar</option><option value="contract">Contractjaar</option><option value="custom">Eigen periode</option></select><div class="period-bar"><div class="period-switch" role="group" aria-label="Periode kiezen">${button('Maand','data-preset="month" aria-pressed="false"')}${button('Jaar','data-preset="year" aria-pressed="false"')}${button('Contract','data-preset="contract" aria-pressed="true"')}${button('Zelf kiezen','data-preset="custom" aria-pressed="false"')}</div><div class="fields period-navigation">${button('←','id="prev" aria-label="Vorige periode"')}<label id="month-field">Maand<input id="month" type="month" value="${monthNow}"></label><label id="year-field" hidden>Jaar<select id="year"></select></label><label id="contract-field" hidden>Contract<select id="contract"></select></label><label id="from-field" hidden>Van<input id="from" type="date"></label><label id="to-field" hidden>Tot en met<input id="to" type="date"></label>${button('→','id="next" aria-label="Volgende periode"')}${button('Nu','id="current-period" title="Ga naar de huidige maand, het huidige jaar of contract"')}</div></div><div class="toggles"><label>Prijsweergave<select id="price-mode"><option value="allin">All-in + opslag (EB en btw)</option><option value="bare">Kaal + opslag (zonder EB/btw)</option></select></label><span id="basis" class="badge"></span><small id="filter-dates"></small></div></div>
 
         <div id="status" role="status" aria-live="polite" class="notice"></div>
@@ -14544,7 +14544,7 @@ function beFactuurAnalyse(f) {
       .af{color:var(--bad)!important} .balken{border:1px solid var(--line);border-radius:10px;overflow:hidden} .balk summary,.balk.tot,.balk.kopr{display:grid;grid-template-columns:minmax(140px,1fr) 1.4fr 100px 120px 90px 190px;gap:10px;align-items:center;padding:8px 12px;list-style:none;cursor:pointer;border-bottom:1px solid var(--line)} .balk summary::-webkit-details-marker{display:none} .balk.tot{font-weight:700;cursor:default;border-bottom:0} .bb{position:relative;height:12px;background:linear-gradient(var(--line),var(--line)) 50% 0/1px 100% no-repeat} .bb i{position:absolute;top:0;bottom:0;border-radius:3px} .kost{background:#d9534f;fill:#d9534f} .teg{background:#2f9e5b;fill:#2f9e5b} .bw{text-align:right;font-variant-numeric:tabular-nums} .balk.kopr{font-size:11px;color:var(--muted);font-weight:600;cursor:default;text-transform:uppercase;letter-spacing:.03em} .balk.kopr span:nth-child(n+3){text-align:right} .balk.kopr span:last-child{text-align:left} .bo{font-size:12.5px;white-space:nowrap} ul.regels{columns:1} ul.regels li{padding:3px 0;color:var(--muted);font-size:12.5px} .bb.mini{display:block;height:10px;width:130px} table.mnd td{vertical-align:middle} .balk.gasr{grid-template-columns:minmax(140px,1fr) 1.4fr 100px;cursor:default;border-bottom:1px solid var(--line)} .bd{padding:4px 12px 10px;color:var(--muted);font-size:12.5px;border-bottom:1px solid var(--line)} .bd p{margin:4px 0} svg.mnd{width:100%;max-width:760px;height:auto;color:var(--ink)} svg.mnd text{font-size:10px;fill:var(--muted)} .oordeel{margin:14px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px} .okk{color:var(--ok)} .s.methode{color:var(--purple)} .s.onb{color:var(--muted)} table.posten td:first-child{white-space:normal;max-width:520px} table.opbouw td:nth-child(2){text-align:right} .kern b{font-size:20px}
     </style>
     <div class="wrap">
-      <h1>Fact(uur)checker <small style="font-size:11px;font-weight:500">7.4</small></h1>
+      <h1>Fact(uur)checker <small style="font-size:11px;font-weight:500">7.5</small></h1>
       <p class="sub">Voor de <b>jaar- of eindafrekening</b> van Balans (niet de maandelijkse termijnfactuur). Leest de nota uit, zet elke post naast de regels en elke maand naast je dashboard.</p>
       <div class="drop" id="drop">Sleep je jaar- of eindafrekening van Balans (pdf) hierheen of klik om te kiezen<input id="file" type="file" accept="application/pdf,.pdf" multiple hidden></div>
       <div id="fout" class="fout"></div>
@@ -15061,7 +15061,7 @@ function beFactuurAnalyse(f) {
 // in de pagina). Het balkje zelf staat in de dashboardcode (beUpdateMelding).
 (function () {
   'use strict';
-  const META = 'https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/Balansenergie-All-in.meta.js';
+  const META = 'https://raw.githubusercontent.com/DonDerOp/BEdashboard/main/Balansenergie-All-in.meta.js';
   const KEY = 'be_update_check_v1', INTERVAL = 3600000;
   function haal() {
     const fn = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest :
@@ -15311,7 +15311,7 @@ function beFactuurAnalyse(f) {
       return i+(t-slots[i].t)/step;
     }
     function forecastSignature(c){
-      return JSON.stringify([data.forecastEnabled,data.btw,data.opslag,data.planPrice,data.forecastRows,c.$beEpexForecastPlans,
+      return JSON.stringify([data.forecastEnabled,data.btw,data.opslag,data.planPrice,data.forecastRows,c.$beEpexForecastPlans,c.$beExpectedPlans,
         forecastSlots(c).map(s=>[s.t,s.dt]),document.documentElement.getAttribute('data-be-dark'),document.documentElement.getAttribute('data-be-dark-style')]);
     }
     function requestForecast(c){
@@ -15473,13 +15473,14 @@ function beFactuurAnalyse(f) {
       ctx.save();
       ctx.font = '600 11px system-ui, sans-serif';
       for (const {block,center} of positions) {
-        const volume = volumeFormat.format(block.kwh) + ' kWh';
+        const volume = (block.expected ? '~ ' : '') + volumeFormat.format(block.kwh) + ' kWh';
         const sign = block.total > .005 ? '+' : block.total < -.005 ? '−' : '';
         const amount = block.total === null ? block.missing : sign + money.format(Math.abs(sign ? block.total : 0));
         let priceMode = '';
         if (block.total !== null) {
           priceMode = data.planPrice.allin ? (block.direction === 'import' ? 'All-in' : 'Incl. btw') : 'Excl. EB/btw';
         }
+        if (block.expected) priceMode = priceMode ? 'verwacht · ' + priceMode : 'verwacht';
         const width = Math.min(max - min, Math.ceil(Math.max(
           ctx.measureText(volume).width,
           ctx.measureText(amount + (priceMode ? '  ' + priceMode : '')).width
@@ -15525,7 +15526,11 @@ function beFactuurAnalyse(f) {
       if(!active){c.$beEpexPlanBlocks=[];c.data.datasets=c.data.datasets.filter(d=>!d.beEpexForecast);c.$beEpexForecastRows=[];c.$beEpexForecastSignature=forecastSignature(c);return;}
       if(!ds){ds={beEpexForecast:true,type:'line',yAxisID:'beEpex',parsing:false,pointRadius:0,pointHitRadius:6,fill:false,spanGaps:false,order:-30};c.data.datasets.push(ds);}
       const rows=[...new Map((data.forecastRows||[]).filter(r=>Number.isFinite(r.start)&&r.end-r.start===900000&&Number.isFinite(r.price)).map(r=>[r.start,r])).values()].sort((a,b)=>a.start-b.start);
-      c.$beEpexPlanBlocks = forecastPlanBlocks(c.$beEpexForecastPlans, rows, slots);
+      // 7.5: verwachte blokken (afgeleid uit de voorspelling van Balans) krijgen hetzelfde blokje als
+      // bevestigde inkoop, maar apart berekend en gemarkeerd, zodat ze nooit samen één bedrag vormen.
+      c.$beEpexPlanBlocks = forecastPlanBlocks(c.$beEpexForecastPlans, rows, slots)
+        .concat(forecastPlanBlocks(c.$beExpectedPlans, rows, slots).map(block => ({...block, expected:true})))
+        .sort((a,b) => a.start - b.start);
       const out=[],quoted=[];let end=null,lastValue=null;
       for(const r of rows){
         const from=Math.max(r.start,slots[0].t),to=Math.min(r.end,slots.at(-1).t+slots.at(-1).dt);
@@ -16531,7 +16536,10 @@ function beFactuurAnalyse(f) {
       if(q.t>last+1||!Number.isFinite(q.load)||!Number.isFinite(q.pv)||!(q.dt>0))break;
       if(q.t>=r.t)out[k]=clamp(e/c.capacity*100);
       const fraction=(end-Math.max(q.t,r.t))/q.dt,limit=power*q.dt/3600000;
-      const change=Math.max(-limit,Math.min(limit,q.pv-q.load))*fraction;
+      // 7.5: forecast_api levert sinds december 2026 geen SOC meer, wel de verwachte netstroom
+      // (inclusief ingekochte day-ahead). Accu = PV − verbruik + import − export.
+      const grid=Number.isFinite(q.imp)&&Number.isFinite(q.exp)?q.imp-q.exp:0;
+      const change=Math.max(-limit,Math.min(limit,q.pv-q.load+grid))*fraction;
       if(c.voltageProfile&&root.BEMeasuredVoltage&&c.capacityAh>0){
         let s=e/c.capacity*100,remaining=q.dt*fraction;
         const p=remaining>0?-change*3600000000/remaining:0;
@@ -16546,7 +16554,25 @@ function beFactuurAnalyse(f) {
     }
     return out;
   }
-  root.BESOCExtras={clamp,project,nativeSOC,projectNative,forecastGrid,sameForecastDay};
+  // 7.5: Balans publiceert toekomstige day-ahead-plannen niet meer (current-prices geeft alleen
+  // kwartieren tot nu). Wel staat de verwachte netstroom in forecast_api. Meer import dan het huis
+  // zelf vraagt (verbruik − PV) is laden uit het net; meer export dan het PV-overschot is ontladen
+  // naar het net. Dit is een afleiding uit de voorspelling, geen bevestigde inkoop. Drempel: 1 kW.
+  function expectedGrid(slots,now=Date.now(),confirmed=[]){
+    const known=new Set((confirmed||[]).map(p=>p?.direction+':'+p?.start)),out=[];
+    for(const q of slots||[]){
+      if(!q||!Number.isFinite(q.t)||!(q.dt>0)||q.t+q.dt<=now)continue;
+      if(![q.imp,q.exp,q.load,q.pv].every(Number.isFinite))continue;
+      const house=q.load-q.pv,limit=.25*q.dt/900000;
+      const charge=q.imp-Math.max(0,house),discharge=q.exp-Math.max(0,-house);
+      const direction=charge>=limit?'import':discharge>=limit?'export':null;
+      if(!direction||known.has(direction+':'+q.t))continue;
+      const kwh=direction==='import'?q.imp:q.exp;
+      out.push({start:q.t,end:q.t+q.dt,direction,kwh,quantityW:kwh*3600000000/q.dt,expected:true});
+    }
+    return out;
+  }
+  root.BESOCExtras={clamp,project,nativeSOC,projectNative,forecastGrid,sameForecastDay,expectedGrid};
 })(window);
 
 (function(root){
@@ -16632,6 +16658,16 @@ function beFactuurAnalyse(f) {
           label: 'Geplande EPEX-' + direction,
           color: root.BETheme?.isDark?.() ? '#acd2ef' : '#315b79',
           value: watts / 1000,
+          unit: 'kw',
+          py: null
+        });
+      }
+      for (const plan of chart.$beExpectedPlans || []) {
+        if (plan?.start !== selected.time || !finite(plan.quantityW)) continue;
+        rows.push({
+          label: 'Verwachte EPEX-' + plan.direction,
+          color: root.BETheme?.isDark?.() ? '#acd2ef' : '#315b79',
+          value: plan.quantityW / 1000,
           unit: 'kw',
           py: null
         });
@@ -17071,6 +17107,7 @@ function beFactuurAnalyse(f) {
       if(!payload||now-forecastFetch>300000||!ext.sameForecastDay(forecastFetch,now)){
         try{payload=await request('/customer/'+encodeURIComponent(id)+'/forecast_api/');forecastFetch=Date.now();payloadVersion++;
         }catch(e){error='Forecast tijdelijk niet beschikbaar';}
+        try{await pollPlans();}catch(e){/* plannen zijn een aanvulling; de prognose blijft staan */}
       }
     }catch(e){error=e.message||String(e);}
     finally{busy=false;render();}
@@ -17149,7 +17186,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:#5a5561;--be-cap-surface:rg
   </div>
   <div class="be-capacity-footer"><output data-capacity-preview aria-live="polite"></output><button type="submit">Capaciteit opslaan</button></div>
   <small data-capacity-help></small>
-</form><p>Blauw telt Ah in/uit. De accustroom wordt geschat uit BE-accuvermogen en het gemeten 16S-LiFePO₄-spanningsprofiel: afhankelijk van gemelde SOC, belasting en laad-/ontlaadrichting. SOC = start-SOC + 100 × (Ah in − Ah uit) / Ah-capaciteit. Dit profiel schat de spanning; er wordt geen vaste laadverliescorrectie toegepast. Bij ontbrekende gemelde SOC blijft de telling lopen met de laatst bekende SOC voor het spanningsprofiel. De gemeten kWh-in/uitmeters lopen ook bij herijking door.</p><p>Chemische inhoud (~ kWh) is een schatting op basis van de spanning over de resterende Ah. Daarvoor wordt het gemiddelde van de gemeten laad- en ontlaadcurve gebruikt. De schatting gebruikt dezelfde SOC-telling; een afwijkend SOC-nulpunt wordt hiermee niet gecorrigeerd. Bij lage SOC is de onzekerheid groter.</p><p>Bij dalen naar 10% en lager volgt blauw de laagste originele SOC; zodra de telling stijgt, gaat hij zelfstandig verder. Bij stijgen naar 95% en hoger volgt blauw de hoogste originele SOC; zodra de telling daalt, gaat hij zelfstandig verder. De terugweg langs 10% of 95% herijkt niet opnieuw. Bij het bereiken van precies 5% of 100% BE-SOC wordt altijd opnieuw geijkt, ook na een eerdere richtingswisseling; een blijvend eindpunt blokkeert daarna geen nieuwe in-/uittelling. De getoonde kWh in/uit zijn sinds het laatste ijkpunt; de volledige telling blijft doorlopen.</p><p>De blauwe vooruitblik volgt de verwachte SOC-beweging van Balans SOC p50, inclusief gepland laden en ontladen, vanaf de actuele eigen coulombtelling. Dit is een prognose, geen gemeten Ah-telling. PV en huisverbruik worden daarin niet nogmaals opgeteld. Ontbreekt een bruikbare p50-bron, dan wordt alleen PV/verbruik geraamd; meet- en prognosegaten worden niet overbrugd. Bij ontbrekende of tegenstrijdige tijdinformatie wacht de vooruitblik op vernieuwde prognosegegevens.</p><button type="button" data-export>Exporteer telgegevens</button><output data-history></output><p data-log></p><ul data-events></ul></details>`;
+</form><p>Blauw telt Ah in/uit. De accustroom wordt geschat uit BE-accuvermogen en het gemeten 16S-LiFePO₄-spanningsprofiel: afhankelijk van gemelde SOC, belasting en laad-/ontlaadrichting. SOC = start-SOC + 100 × (Ah in − Ah uit) / Ah-capaciteit. Dit profiel schat de spanning; er wordt geen vaste laadverliescorrectie toegepast. Bij ontbrekende gemelde SOC blijft de telling lopen met de laatst bekende SOC voor het spanningsprofiel. De gemeten kWh-in/uitmeters lopen ook bij herijking door.</p><p>Chemische inhoud (~ kWh) is een schatting op basis van de spanning over de resterende Ah. Daarvoor wordt het gemiddelde van de gemeten laad- en ontlaadcurve gebruikt. De schatting gebruikt dezelfde SOC-telling; een afwijkend SOC-nulpunt wordt hiermee niet gecorrigeerd. Bij lage SOC is de onzekerheid groter.</p><p>Bij dalen naar 10% en lager volgt blauw de laagste originele SOC; zodra de telling stijgt, gaat hij zelfstandig verder. Bij stijgen naar 95% en hoger volgt blauw de hoogste originele SOC; zodra de telling daalt, gaat hij zelfstandig verder. De terugweg langs 10% of 95% herijkt niet opnieuw. Bij het bereiken van precies 5% of 100% BE-SOC wordt altijd opnieuw geijkt, ook na een eerdere richtingswisseling; een blijvend eindpunt blokkeert daarna geen nieuwe in-/uittelling. De getoonde kWh in/uit zijn sinds het laatste ijkpunt; de volledige telling blijft doorlopen.</p><p>De blauwe vooruitblik start op de actuele eigen coulombtelling en volgt de energiebalans uit de voorspelling van Balans per kwartier: PV − verbruik + import − export, inclusief de al ingekochte day-ahead-stroom. Dit is een prognose, geen gemeten Ah-telling. Toont Balans zelf weer een SOC p50, dan volgt de vooruitblik die. Ontbreken import en export, dan wordt alleen PV/verbruik geraamd; meet- en prognosegaten worden niet overbrugd. Bij ontbrekende of tegenstrijdige tijdinformatie wacht de vooruitblik op vernieuwde prognosegegevens.</p><button type="button" data-export>Exporteer telgegevens</button><output data-history></output><p data-log></p><ul data-events></ul></details>`;
     canvas.parentElement.insertAdjacentElement('afterend',p);
     const f=p.querySelector('[data-settings]'),resolved=window.BECapacity.resolve(cfg);
     f.elements.capacityMode.value=cfg.capacityMode==='fcc'?'fcc':'kwh';
@@ -17179,7 +17216,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:#5a5561;--be-cap-surface:rg
       try{await persist([],{t:r.t,soc:+form.elements.soc.value,kind:'handmatig'});compute();render();}catch(e){error='Herijken niet opgeslagen: '+e.message;render();}
     };
     p.querySelector('[data-export]').onclick=()=>{
-      const blob=new Blob([JSON.stringify({version:'7.4',installation:id,settings:settings(),...record,events:result?.events},null,2)],{type:'application/json'});
+      const blob=new Blob([JSON.stringify({version:'7.5',installation:id,settings:settings(),...record,events:result?.events},null,2)],{type:'application/json'});
       const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Balansenergie-coulombtelling-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     };return p;
   }
@@ -17195,24 +17232,51 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:#5a5561;--be-cap-surface:rg
     // tot GB's). false blokkeert ook overgeërfde segment-opties; kleur en dikte blijven gelijk.
     d.segment=false;
   }
+  // 7.5: de geplande day-ahead-kwartieren staan niet meer in forecast_api, wel in
+  // current-prices (dayAheadPlans: start, end, direction, quantityW). Die API geeft alleen
+  // kwartieren tot nu; plannen blijven deze sessie bewaard. Een oud forecast_api-veld telt nog mee.
+  const pricePlans=new Map();let planList=[],planSource=null;
+  function forecastPlans(){
+    const native=Array.isArray(payload?.day_ahead_plans)?payload.day_ahead_plans:[];
+    if(planSource===native&&planList.version===pricePlans.size)return planList;
+    const merged=new Map();
+    for(const p of [...native,...pricePlans.values()])if(p&&Number.isFinite(p.start))merged.set(p.direction+':'+p.start,p);
+    planList=[...merged.values()].sort((a,b)=>a.start-b.start);planList.version=pricePlans.size;planSource=native;
+    return planList;
+  }
+  async function pollPlans(){
+    if(!document.getElementById('soc-forecast-chart')&&!document.getElementById('energy-forecast-chart'))return;
+    const start=Math.floor((Date.now()-DAY)/900000)*900000;
+    const j=await request('/customer/current-prices/api/?start='+start+'&installation='+encodeURIComponent(id));
+    let changed=false;
+    for(const p of Array.isArray(j?.dayAheadPlans)?j.dayAheadPlans:[]){
+      if(!p||!Number.isFinite(p.start)||!Number.isFinite(p.end)||!Number.isFinite(p.quantityW)||!['import','export'].includes(p.direction))continue;
+      const key=p.direction+':'+p.start,old=pricePlans.get(key);
+      if(!old||old.quantityW!==p.quantityW||old.end!==p.end){pricePlans.set(key,{start:p.start,end:p.end,direction:p.direction,quantityW:p.quantityW});changed=true;}
+    }
+    for(const [key,p] of pricePlans)if(p.end<Date.now()-3*DAY){pricePlans.delete(key);changed=true;}
+    if(changed){planSource=null;payloadVersion++;}
+  }
   function forecastValues(chart){
-    const pending=(notice,keepPrices=false)=>{if(!keepPrices){chart.$beEpexForecastSlots=[];chart.$beEpexForecastPlans=[];}return {actual:[],future:[],basis:'Wachten op tijdkoppeling',pending:true,notice};};
+    const pending=(notice,keepPrices=false)=>{if(!keepPrices){chart.$beEpexForecastSlots=[];chart.$beEpexForecastPlans=[];chart.$beExpectedPlans=[];}return {actual:[],future:[],basis:'Wachten op tijdkoppeling',pending:true,notice};};
     const items=payload?.items;if(!items?.length)return pending('Vooruitblik wacht op prognosegegevens.');
     if(!ext.sameForecastDay(forecastFetch))return pending('Vooruitblik wacht op vernieuwde prognosegegevens voor vandaag.');
     const slots=items.flatMap(i=>(i.hours||[]).map((t,k)=>({t:Date.parse(t),dt:(i.interval_minutes||15)*60000,
-      load:i.usage_kwh?.[k],pv:i.pv_production_kwh?.[k]})));
+      load:i.usage_kwh?.[k],pv:i.pv_production_kwh?.[k],imp:i.import_kwh?.[k],exp:i.export_kwh?.[k]})));
     const c=settings(),power=Number.isFinite(payload.battery_power_kw)?payload.battery_power_kw:Infinity;
     const visible=result?.points||[],last=latest();
     const anchor=last?{...last,soc:visualSoc(last)}:null;
     const nativeGrid=ext.forecastGrid(chart,slots);
     if(!nativeGrid.valid)return pending('Vooruitblik wacht op een geldige tijdkoppeling: '+nativeGrid.reason+'.');
     chart.$beEpexForecastSlots=slots;
-    chart.$beEpexForecastPlans=Array.isArray(payload.day_ahead_plans)?payload.day_ahead_plans:[];
+    chart.$beEpexForecastPlans=forecastPlans();
+    chart.$beExpectedPlans=ext.expectedGrid(slots,Date.now(),chart.$beEpexForecastPlans);
     const grid=ext.forecastGrid(chart,slots,anchor);
     if(!grid.valid)return pending('Vooruitblik wacht op een geldige tijdkoppeling: '+grid.reason+'.',true);
     const native=ext.nativeSOC(chart,slots),planned=native&&ext.projectNative(slots,native,anchor,c);
     return {actual:slots.map(q=>core.at(visible,q.t,c.maxGapMs)),
-      future:planned||ext.project(slots,anchor,c,power),basis:planned?'BE-planning':'PV/verbruik',notice:''};
+      future:planned||ext.project(slots,anchor,c,power),
+      basis:planned?'BE-planning':slots.some(q=>Number.isFinite(q.imp)&&Number.isFinite(q.exp))?'BE-energiebalans':'PV/verbruik',notice:''};
   }
   function applyVisibility(chart){
     chart.data.datasets.forEach((d,i)=>{
@@ -17293,12 +17357,114 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:#5a5561;--be-cap-surface:rg
   function rememberChart(chart){
     if(chart.canvas.id==='soc-chart'||chart.canvas.id==='soc-forecast-chart')chartVersions.set(chart,chartVersion(chart));
   }
+  // 7.5: Balans heeft de SOC-grafiek van de Forecast-pagina gehaald (vastgesteld 4-12-2026).
+  // We zetten onder "Verbruik en opwek" een eigen grafiek met hetzelfde canvas-id neer, zodat de
+  // Coulomb-, EPEX- en planlagen ongewijzigd blijven werken. Komt Balans' eigen canvas terug,
+  // dan maken we niets aan. Pas na DOMContentLoaded: Balans' script zoekt het canvas bij het laden.
+  let ownForecast=null;
+  const forecastHours=()=>(payload?.items||[]).flatMap(i=>i.hours||[]);
+  const clockLabel=value=>String(value).match(/T(\d\d:\d\d)/)?.[1]||String(value);
+  const ownForecastGuides={id:'beOwnForecastGuides',
+    beforeUpdate(chart){
+      const dark=!!window.BETheme?.isDark?.(),ink=dark?'#b9c0c9':'#6b7280',line=dark?'rgba(255,255,255,.09)':'rgba(0,0,0,.07)';
+      const scales=chart.config.options.scales;
+      for(const axis of [scales.x,scales.y]){axis.ticks.color=ink;axis.grid.color=line;axis.border={color:line};}
+    },
+    beforeDatasetsDraw(chart){
+      const area=chart.chartArea,x=chart.scales.x,labels=chart.data.labels||[];if(!area||!x||labels.length<2)return;
+      const ctx=chart.ctx,dark=!!window.BETheme?.isDark?.(),now=Date.now();
+      ctx.save();ctx.lineWidth=1;ctx.font='600 10px system-ui,-apple-system,sans-serif';ctx.textBaseline='top';
+      // Ingekochte day-ahead-kwartieren (bevestigd, uit current-prices) als vol vlak; verwachte
+      // netlading/-ontlading uit de voorspelling lichter, met stippelrand en een label.
+      const slots=chart.$beEpexForecastSlots||[];
+      if(slots.length===labels.length&&slots.length>1){
+        const at=new Map(slots.map((q,k)=>[q.t,k])),n=slots.length;
+        const tint={import:dark?'rgba(120,180,255,':'rgba(47,121,150,',export:dark?'rgba(98,208,173,':'rgba(32,133,87,'};
+        const pixel=k=>k<n?x.getPixelForValue(k):2*x.getPixelForValue(n-1)-x.getPixelForValue(n-2);
+        const span=p=>{
+          const k=at.get(p?.start);if(k===undefined||!tint[p.direction])return null;
+          const a=Math.max(area.left,pixel(k)),b=Math.min(area.right,pixel(k+1));
+          return Number.isFinite(a)&&b>a?[a,b]:null;
+        };
+        // Zelfde beeld als de vroegere Balans-grafiek: gearceerd, grijs voor wat geweest is en
+        // gekleurd voor wat nog komt.
+        const hatch=(a,b,stroke,fill)=>{
+          ctx.save();ctx.beginPath();ctx.rect(a,area.top,b-a,area.bottom-area.top);ctx.clip();
+          ctx.fillStyle=fill;ctx.fillRect(a,area.top,b-a,area.bottom-area.top);
+          ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();
+          const height=area.bottom-area.top;
+          for(let px=Math.floor((a-height)/6)*6;px<b;px+=6){ctx.moveTo(px,area.bottom);ctx.lineTo(px+height,area.top);}
+          ctx.stroke();ctx.restore();
+        };
+        const grey=dark?['rgba(255,255,255,.22)','rgba(255,255,255,.05)']:['rgba(0,0,0,.20)','rgba(0,0,0,.04)'];
+        for(const p of chart.$beEpexForecastPlans||[]){
+          const s=span(p);if(!s)continue;
+          if(p.end<=now)hatch(s[0],s[1],grey[0],grey[1]);
+          else hatch(s[0],s[1],tint[p.direction]+'.50)',tint[p.direction]+'.10)');
+        }
+        const blocks=[];let block=null;
+        for(const p of chart.$beExpectedPlans||[]){
+          const s=span(p);if(!s)continue;
+          hatch(s[0],s[1],tint[p.direction]+'.28)',tint[p.direction]+'.06)');
+          if(block&&block.direction===p.direction&&block.end===p.start){block.end=p.end;block.right=s[1];}
+          else{block={direction:p.direction,end:p.end,left:s[0],right:s[1]};blocks.push(block);}
+        }
+        // kWh en bedrag staan in hetzelfde blokje boven de grafiek als bij bevestigde inkoop.
+        for(const b of blocks){
+          ctx.strokeStyle=tint[b.direction]+'.55)';ctx.setLineDash([3,3]);
+          ctx.strokeRect(b.left+.5,area.top+.5,b.right-b.left-1,area.bottom-area.top-1);ctx.setLineDash([]);
+        }
+      }
+      for(let k=1;k<labels.length;k++){
+        const day=String(labels[k]).slice(0,10);if(day===String(labels[k-1]).slice(0,10))continue;
+        const px=x.getPixelForValue(k);if(!Number.isFinite(px))continue;
+        ctx.strokeStyle=dark?'rgba(255,255,255,.28)':'rgba(0,0,0,.25)';ctx.setLineDash([4,4]);
+        ctx.beginPath();ctx.moveTo(px,area.top);ctx.lineTo(px,area.bottom);ctx.stroke();
+        ctx.fillStyle=dark?'#b9c0c9':'#6b7280';ctx.textAlign='left';ctx.fillText(day.slice(8,10)+'-'+day.slice(5,7),px+4,area.top+2);
+      }
+      for(let k=0;k+1<labels.length;k++){
+        const a=Date.parse(labels[k]),b=Date.parse(labels[k+1]);if(!(a<=now&&now<b))continue;
+        const px=x.getPixelForValue(k+(now-a)/(b-a));if(!Number.isFinite(px))break;
+        ctx.strokeStyle=dark?'#f3b04a':'#b76a20';ctx.setLineDash([]);
+        ctx.beginPath();ctx.moveTo(px,area.top);ctx.lineTo(px,area.bottom);ctx.stroke();
+        ctx.fillStyle=ctx.strokeStyle;ctx.textAlign=px>area.right-30?'right':'left';ctx.fillText('nu',px+(px>area.right-30?-4:4),area.top+14);
+        break;
+      }
+      ctx.restore();
+    }};
+  function ensureForecastChart(){
+    const C=window.Chart,hours=forecastHours();
+    if(ownForecast&&(!ownForecast.canvas?.isConnected||C?.getChart?.(ownForecast.canvas)!==ownForecast))ownForecast=null;
+    if(ownForecast){
+      const labels=ownForecast.data.labels;
+      if(hours.length&&(labels.length!==hours.length||labels.some((v,k)=>v!==hours[k]))){ownForecast.data.labels=hours;ownForecast.update('none');}
+      return;
+    }
+    if(typeof C!=='function'||document.readyState==='loading'||!hours.length||document.getElementById('soc-forecast-chart'))return;
+    const native=document.getElementById('energy-forecast-chart')?.closest('.forecast-chart-panel');if(!native)return;
+    const section=document.createElement('section');section.className='forecast-chart-panel';section.id='be-own-forecast';
+    section.setAttribute('aria-labelledby','be-own-forecast-title');section.style.marginTop='16px';
+    section.innerHTML='<div class="forecast-chart-header"><div><span class="forecast-chart-kicker">Balansenergie All-in</span>'+
+      '<h5 id="be-own-forecast-title" class="forecast-chart-title">SOC-prognose en EPEX</h5>'+
+      '<div class="forecast-chart-meta">Balans Energie heeft deze grafiek uit het dashboard gehaald; All-in bouwt hem hier opnieuw op uit de voorspelling van Balans en de EPEX-prijzen. Arcering = ingekochte day-ahead, licht = verwacht.</div></div></div>'+
+      '<div class="forecast-chart-body"><div class="forecast-chart-frame forecast-chart-frame-soc" style="position:relative;height:clamp(240px,30vh,300px)"><canvas id="soc-forecast-chart" data-be-own-forecast style="width:100%;height:100%"></canvas></div></div>';
+    native.insertAdjacentElement('afterend',section);
+    ownForecast=new C(section.querySelector('canvas').getContext('2d'),{type:'line',plugins:[ownForecastGuides],
+      data:{labels:hours,datasets:[]},
+      options:{animation:false,responsive:true,maintainAspectRatio:false,
+        scales:{x:{type:'category',grid:{},ticks:{autoSkip:false,maxRotation:0,
+          // Net als Balans' eigen grafiek: een label per 4 uur (smal scherm: per 8 uur), op hele uren.
+          callback(value,index){const step=this.chart.width<560?32:16,label=this.getLabelForValue(value);return index%step===0&&String(label).slice(14,16)==='00'?clockLabel(label):null;}}},
+          y:{min:0,max:100,grid:{},ticks:{stepSize:20,callback:value=>value+'%'}}},
+        plugins:{legend:{display:false},tooltip:{enabled:false}}}});
+  }
   function render(){
     // Keep collecting measurements while a tab is hidden; defer its canvas and
     // DOM work until the existing visibility/pageshow handlers run again.
     if(document.hidden)return;
     const C=window.Chart;if(!C?.getChart)return;
     register();
+    try{ensureForecastChart();}catch(e){console.warn('[SOC-prognose]',e);}
     const cv=document.getElementById('soc-chart')||document.getElementById('soc-forecast-chart');if(!cv)return;
     const chart=C.getChart(cv);if(!chart)return;
     const p=panel(cv),view=display();
@@ -18331,7 +18497,7 @@ html[data-be-dark="aan"] .be-own-soc{--be-cap-border:#5a5561;--be-cap-surface:rg
       s?.authBlocked?'Automatisch gepauzeerd na toegangsweigering. Test opnieuw na controle van de sleutel.':
       wait?'Volgende aanvraag over '+wait+' s.':'Wacht op de gedeelde aanvraagplanner.');
     text('[data-diagnostic]','Omgeving: '+(config.environment||'production')+'\nEndpoint: '+HOSTS[config.environment||'production']+PATH+
-      '\nDashboardversie: 7.4'+
+      '\nDashboardversie: 7.5'+
       '\nVerbindingsmodule: '+REQUEST_REVISION+
       '\nUserscriptmanager: '+managerDescription()+
       '\nNetwerkfunctie userscriptmanager: '+(manager().request?'beschikbaar':'ontbreekt')+

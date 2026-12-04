@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Balansenergie All-in
 // @namespace    paq.balansenergie
-// @version      7.4
+// @version      7.5
 // @description  Financieel overzicht, onafhankelijke Coulombtelling in/uit met instelbare accucapaciteit, BID-historie, TenneT-regelvermogen, EPEX, darkmode en kwartier-CSV voor het Balansenergie-dashboard.
-// @homepageURL  https://github.com/paqpaqpaq/BEdashboard
-// @updateURL    https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/Balansenergie-All-in.meta.js
-// @downloadURL  https://raw.githubusercontent.com/paqpaqpaq/BEdashboard/main/Balansenergie-All-in.user.js
-// @supportURL   https://github.com/paqpaqpaq/BEdashboard/issues
+// @homepageURL  https://github.com/DonDerOp/BEdashboard
+// @updateURL    https://raw.githubusercontent.com/DonDerOp/BEdashboard/main/Balansenergie-All-in.meta.js
+// @downloadURL  https://raw.githubusercontent.com/DonDerOp/BEdashboard/main/Balansenergie-All-in.user.js
+// @supportURL   https://github.com/DonDerOp/BEdashboard/issues
 // @match        *://dashboard.balansenergie.nl/*
 // @run-at       document-start
 // @grant        GM.xmlHttpRequest
